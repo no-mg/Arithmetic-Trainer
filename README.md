@@ -27,7 +27,7 @@
 ### 1. Клонирование репозитория
 
 ```bash
-git clone https://github.com/no-mg/****.git
+git clone https://github.com/no-mg/Arithmetic-Trainer.git
 ```
 
 ### 2. Переход в папку проекта
