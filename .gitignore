@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+
+.pytest_cache/
+
+.venv/
+venv/
+
+arithmetic-trainer/data/
+arithmetic-trainer/exports/
+arithmetic-trainer/results/
+
+*.db
