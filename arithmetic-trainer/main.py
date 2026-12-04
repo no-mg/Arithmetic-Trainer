@@ -1,5 +1,5 @@
 from levels import Easy, Medium, Hard
-from builder import TrainingBuilder
+from builder import TrainingBuilder, TrainingDirector
 from validation import build
 from stats import Statistics, CachedStats
 from output import Report, TextFormatter, SimpleFormatter, ConsoleOutput, FileOutput
@@ -18,7 +18,7 @@ def ask_number(message): #запрашивает у пользователя к�
         except ValueError:
             print("Нужно ввести целое число")
 
-def choose_level(): #позволяет пользвателю выбрать уровень сложности
+def choose_level(): #позволяет пользователю выбрать уровень сложности
     print("\nВыберите свой уровень:")
     print("1 - Первоклассник")
     print("2 - Среднячок")
@@ -38,7 +38,7 @@ def show_report(stats): #отвечает за выбор формата отч�
     print("1 - Полный отчет")
     print("2 - Краткий отчет")
     choice = input("Ваш выбор: ")
-    if choice== "1":
+    if choice == "1":
         formatter = TextFormatter()
     elif choice == "2":
         formatter = SimpleFormatter()
@@ -99,8 +99,9 @@ def export_results(results): #экспортирует результаты тр
 def start_training(repository): #проведение тренировки/сохранение результатов тренировки в БД
     level, name = choose_level() #вызывает функцию выбора уровня
     count = ask_number("Количество заданий: ") #запрашивает кол-во заданий
-    builder = TrainingBuilder(level, count)
-    training = builder.build() 
+    builder = TrainingBuilder(level)
+    director = TrainingDirector(builder)
+    training = director.construct_training(count)
     validator = build()
     results = []
     print("\nНачинаем тренировку!")
@@ -115,7 +116,7 @@ def start_training(repository): #проведение тренировки/со�
                 break
     print("\nТренировка завершена!")
     stats = Statistics(results)
-    stats= CachedStats(stats).calculate()
+    stats = CachedStats(stats).calculate()
     show_report(stats)
     training_id = repository.save_training(name, results)
     print("\nТренировка сохранена!")
@@ -148,7 +149,7 @@ def main(): #главная функция программы
         choice = input("Ваш выбор: ")
         if choice == "1":
             start_training(repository)
-        elif choice =="2":
+        elif choice == "2":
             show_history(repository)
         elif choice == "3":
             print("Пока-пока")
