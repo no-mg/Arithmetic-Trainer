@@ -1,12 +1,37 @@
-from levels import Easy, Medium, Hard
-from builder import TrainingBuilder, TrainingDirector
+from levels import (
+    Easy, 
+    Medium, 
+    Hard
+)
+from builder import (
+    TrainingBuilder, 
+    TrainingDirector
+)
 from validation import build
-from stats import Statistics, CachedStats
-from output import Report, TextFormatter, SimpleFormatter, ConsoleOutput, FileOutput
-from adapters import ResultsAdapter, JSONExporter, CSVExporter
+from stats import (
+    Statistics, 
+    CachedStats
+)
+from output import (
+    Report, 
+    TextFormatter, 
+    SimpleFormatter, 
+    ConsoleOutput, 
+    FileOutput
+)
+from adapters import (
+    ResultsAdapter,
+    JSONExporter,
+    CSVExporter,
+    XMLExporter,
+    YAMLExporter
+)
 from database import create_tables
 from repository import TrainingRepository
-from exformatters import SimpleExportFormatter, FullExportFormatter
+from exformatters import (
+    SimpleExportFormatter, 
+    FullExportFormatter
+)
 
 def ask_number(message): #запрашивает у пользователя кол-во заданий + проверяет введенное значение
     while True: #бесконечный цикл, чтобы программа продолжала запрашивать число, пока не будет введено подходящее значение
@@ -62,39 +87,60 @@ def show_report(stats): #отвечает за выбор формата отч�
     if output_choice == "2":
         print("Отчёт сохранен в", filename)
 
-def export_results(results): #экспортирует результаты тренировки в CSV или JSON
+def export_results(results): #экспортирует результаты тренировки в CSV JSON XML YAML
+    exporters = {
+        "1": ("JSON", JSONExporter),
+        "2": ("CSV", CSVExporter),
+        "3": ("XML", XMLExporter),
+        "4": ("YAML", YAMLExporter)
+    }
+
     print("\nСохранить результаты?")
     print("1 - JSON")
     print("2 - CSV")
-    print("3 - Не сохранять")
+    print("3 - XML")
+    print("4 - YAML")
+    print("5 - Не сохранять")
+
     choice = input("Ваш выбор: ")
-    if choice == "3":
+
+    if choice == "5":
         print("Сохранение пропущено")
         return
-    elif choice == "1" or choice == "2": #выбор подробности отчета снизу
-        while True:
-            print("\nВыберите формат:")
-            print("1 - Краткий")
-            print("2 - Полный")
-            format_choice = input("Ваш выбор: ")
-            if format_choice == "1":
-                formatter = SimpleExportFormatter()
-                break
-            elif format_choice == "2":
-                formatter = FullExportFormatter()
-                break
-            else:
-                print("Неверный выбор")
-        data = formatter.format(results) #вызывает метод выбранного форматировщика, преобразует в список словарей
-        if choice == "1":
-            adapter = ResultsAdapter(JSONExporter())
-        else:
-            adapter = ResultsAdapter(CSVExporter())
-        filename = adapter.save(data)
-        print("Результаты сохранены в", filename)
-    else:
+
+    if choice not in exporters:
         print("Неверный выбор. Попробуйте еще раз.")
         return export_results(results)
+
+    while True: #выбор подробности отчета снизу
+        print("\nВыберите формат данных:")
+        print("1 - Краткий")
+        print("2 - Полный")
+
+        format_choice = input("Ваш выбор: ")
+
+        if format_choice == "1":
+            formatter = SimpleExportFormatter()
+            break
+
+        elif format_choice == "2":
+            formatter = FullExportFormatter()
+            break
+
+        else:
+            print("Неверный выбор")
+
+    data = formatter.format(results) #вызывает метод выбранного форматировщика, преобразует в список словарей
+
+    exporter_name, exporter_class = exporters[choice]
+
+    adapter = ResultsAdapter(exporter_class())
+    filename = adapter.save(data)
+
+    print(
+        f"Результаты в формате {exporter_name} сохранены в",
+        filename
+    )
 
 def start_training(repository): #проведение тренировки/сохранение результатов тренировки в БД
     level, name = choose_level() #вызывает функцию выбора уровня

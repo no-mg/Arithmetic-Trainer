@@ -1,0 +1,81 @@
+import csv
+import json
+import unittest
+import xml.etree.ElementTree as ET
+import yaml
+
+from adapters import (
+    ResultsAdapter,
+    JSONExporter,
+    CSVExporter,
+    XMLExporter,
+    YAMLExporter
+)
+
+class TestExporters(unittest.TestCase):
+    def setUp(self):
+        self.data = [
+            {
+                "question": "2 + 2",
+                "correct_answer": 4,
+                "user_answer": 4,
+                "correct": True
+            },
+            {
+                "question": "3 + 3",
+                "correct_answer": 6,
+                "user_answer": 5,
+                "correct": False
+            }
+        ]
+
+    def test_json(self):
+        #Действие
+        filename = ResultsAdapter(JSONExporter()).save(self.data)
+        #Проверка
+        with open(filename, encoding="utf-8") as file:
+            exported = json.load(file)
+
+        self.assertEqual(exported, self.data)
+
+    def test_csv(self):
+        #Действие
+        filename = ResultsAdapter(CSVExporter()).save(self.data)
+        #Проверка
+        with open(filename, encoding="utf-8-sig", newline="") as file:
+            rows = list(csv.DictReader(file))
+
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0]["question"], "2 + 2")
+
+    def test_xml(self):
+        #Действие
+        filename = ResultsAdapter(XMLExporter()).save(self.data)
+        #Проверка
+        root = ET.parse(filename).getroot()
+        #проверяем имя тега
+        self.assertEqual(root.tag, "results")
+        #првоеряем значение поля
+        self.assertEqual(root.find("result/question").text, "2 + 2")
+        self.assertEqual(root.find("result/correct").text, "True")
+
+    def test_yaml(self):
+        #Действие
+        filename = ResultsAdapter(YAMLExporter()).save(self.data)
+        #Проверка
+        with open(filename, encoding="utf-8") as file:
+            exported = yaml.safe_load(file)
+        self.assertEqual(exported, self.data)
+
+    def test_unique_filenames(self):
+        #Подготовка
+        exporter = JSONExporter()
+        #Действие
+        first = exporter.publish(self.data)
+        second = exporter.publish(self.data)
+        #Проверка
+        self.assertNotEqual(first, second)
+
+
+if __name__ == "__main__":
+    unittest.main()
