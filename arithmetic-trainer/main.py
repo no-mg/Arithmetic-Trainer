@@ -1,40 +1,27 @@
-from levels import (
-    Easy, 
-    Medium, 
-    Hard
-)
-from builder import (
-    TrainingBuilder, 
-    TrainingDirector
-)
+from levels import Easy, Medium, Hard
+from builder import TrainingBuilder, TrainingDirector
 from validation import build
-from stats import (
-    Statistics, 
-    CachedStats
-)
-from output import (
-    Report, 
-    TextFormatter, 
-    SimpleFormatter, 
-    ConsoleOutput, 
-    FileOutput
-)
+from stats import Statistics, CachedStats
+from output import Report, TextFormatter, SimpleFormatter, ConsoleOutput, FileOutput
 from adapters import (
     ResultsAdapter,
     JSONExporter,
     CSVExporter,
     XMLExporter,
-    YAMLExporter
+    YAMLExporter,
 )
 from database import create_tables
 from repository import TrainingRepository
-from exformatters import (
-    SimpleExportFormatter, 
-    FullExportFormatter
-)
+from exformatters import SimpleExportFormatter, FullExportFormatter
+from achievements import AchievementManager
 
-def ask_number(message): #запрашивает у пользователя кол-во заданий + проверяет введенное значение
-    while True: #бесконечный цикл, чтобы программа продолжала запрашивать число, пока не будет введено подходящее значение
+
+def ask_number(
+    message,
+):  # запрашивает у пользователя кол-во заданий + проверяет введенное значение
+    while (
+        True
+    ):  # бесконечный цикл, чтобы программа продолжала запрашивать число, пока не будет введено подходящее значение
         try:
             number = int(input(message))
             if number > 0 and number <= 50:
@@ -43,7 +30,8 @@ def ask_number(message): #запрашивает у пользователя к�
         except ValueError:
             print("Нужно ввести целое число")
 
-def choose_level(): #позволяет пользователю выбрать уровень сложности
+
+def choose_level():  # позволяет пользователю выбрать уровень сложности
     print("\nВыберите свой уровень:")
     print("1 - Первоклассник")
     print("2 - Среднячок")
@@ -58,7 +46,8 @@ def choose_level(): #позволяет пользователю выбрать 
     print("Неверный выбор")
     return choose_level()
 
-def show_report(stats): #отвечает за выбор формата отчета и способ его вывода
+
+def show_report(stats):  # отвечает за выбор формата отчета и способ его вывода
     print("\nВыберите формат отчета:")
     print("1 - Полный отчет")
     print("2 - Краткий отчет")
@@ -82,17 +71,19 @@ def show_report(stats): #отвечает за выбор формата отч�
         print("Неверный выбор")
         return show_report(stats)
     report = Report(formatter, output)
-    report.display(stats)
     filename = report.display(stats)
     if output_choice == "2":
         print("Отчёт сохранен в", filename)
 
-def export_results(results): #экспортирует результаты тренировки в CSV JSON XML YAML
+
+def export_results(
+    results, repository
+):  # экспортирует результаты тренировки в CSV JSON XML YAML
     exporters = {
         "1": ("JSON", JSONExporter),
         "2": ("CSV", CSVExporter),
         "3": ("XML", XMLExporter),
-        "4": ("YAML", YAMLExporter)
+        "4": ("YAML", YAMLExporter),
     }
 
     print("\nСохранить результаты?")
@@ -110,9 +101,9 @@ def export_results(results): #экспортирует результаты тр
 
     if choice not in exporters:
         print("Неверный выбор. Попробуйте еще раз.")
-        return export_results(results)
+        return export_results(results, repository)
 
-    while True: #выбор подробности отчета снизу
+    while True:  # выбор подробности отчета снизу
         print("\nВыберите формат данных:")
         print("1 - Краткий")
         print("2 - Полный")
@@ -130,30 +121,35 @@ def export_results(results): #экспортирует результаты тр
         else:
             print("Неверный выбор")
 
-    data = formatter.format(results) #вызывает метод выбранного форматировщика, преобразует в список словарей
+    data = formatter.format(
+        results
+    )  # вызывает метод выбранного форматировщика, преобразует в список словарей
 
     exporter_name, exporter_class = exporters[choice]
 
     adapter = ResultsAdapter(exporter_class())
     filename = adapter.save(data)
+    repository.save_export(exporter_name, filename)
 
-    print(
-        f"Результаты в формате {exporter_name} сохранены в",
-        filename
-    )
+    print(f"Результаты в формате {exporter_name} сохранены в", filename)
 
-def start_training(repository): #проведение тренировки/сохранение результатов тренировки в БД
-    level, name = choose_level() #вызывает функцию выбора уровня
-    count = ask_number("Количество заданий: ") #запрашивает кол-во заданий
+
+def start_training(
+    repository,
+):  # проведение тренировки/сохранение результатов тренировки в БД
+    level, name = choose_level()  # вызывает функцию выбора уровня
+    count = ask_number("Количество заданий: ")  # запрашивает кол-во заданий
     builder = TrainingBuilder(level)
     director = TrainingDirector(builder)
     training = director.construct_training(count)
     validator = build()
     results = []
     print("\nНачинаем тренировку!")
-    for task in training: #перебираем задания тренировочной сессии
+    for task in training:  # перебираем задания тренировочной сессии
         print("\nПример: ", task.question)
-        while True: #цикл, который повторяет ввод ответа, пока пользователь не введет значение, прошедшее проверки
+        while (
+            True
+        ):  # цикл, который повторяет ввод ответа, пока пользователь не введет значение, прошедшее проверки
             answer = input("Ваш ответ: ")
             message, result = validator.check(task, answer)
             print(message)
@@ -167,41 +163,58 @@ def start_training(repository): #проведение тренировки/со�
     training_id = repository.save_training(name, results)
     print("\nТренировка сохранена!")
     print("Номер тренировки: ", training_id)
-    export_results(results)
+    export_results(results, repository)
 
-def show_history(repository): #отвечает за просмотр истории тренировок
-    trainings = repository.get_all_trainings() #получает все сохраненные тренировки из БД
-    if not trainings: #проверка пустой ли список тренировок
+
+def show_history(repository):  # отвечает за просмотр истории тренировок
+    trainings = (
+        repository.get_all_trainings()
+    )  # получает все сохраненные тренировки из БД
+    if not trainings:  # проверка пустой ли список тренировок
         print("\nИстория пока пуста.")
         return
     print("\nИстория тренировок:")
-    for training in trainings: #перебор всех полученных тренировок
+    for training in trainings:  # перебор всех полученных тренировок
         print(
-            "Номер:", training.id,
-            "* Дата:", training.date,
-            "* Уровень:", training.level,
-            "* Заданий:", training.total,
-            "* Процент правильных ответов:", training.percent, "%"
+            "Номер:",
+            training.id,
+            "* Дата:",
+            training.date,
+            "* Уровень:",
+            training.level,
+            "* Заданий:",
+            training.total,
+            "* Процент правильных ответов:",
+            training.percent,
+            "%",
         )
 
-def main(): #главная функция программы
-    create_tables() #создает необходимые таблицы БД, если их еще нет
-    repository = TrainingRepository() #сохраняет тренировки + история
-    while True: #бесконечный цикл главного меню, чтобы после тренировки пользователь не выходил из программы сразу же
+
+def main():  # главная функция программы
+    create_tables()  # создает необходимые таблицы БД, если их еще нет
+    repository = TrainingRepository()  # сохраняет тренировки + история
+    achievement_manager = AchievementManager(repository)
+    while (
+        True
+    ):  # бесконечный цикл главного меню, чтобы после тренировки пользователь не выходил из программы сразу же
         print("\nМАТЕМАТИЧЕСКИЙ ТРЕНАЖЕР")
         print("1 - Начать тренировку")
         print("2 - История тренировок")
-        print("3 - Выход из тренажера")
+        print("3 - Достижения")
+        print("4 - Выход из тренажера")
         choice = input("Ваш выбор: ")
         if choice == "1":
             start_training(repository)
         elif choice == "2":
             show_history(repository)
         elif choice == "3":
+            achievement_manager.show_achievements()
+        elif choice == "4":
             print("Пока-пока")
             break
         else:
             print("Неверный выбор.")
 
-if __name__ == "__main__": #определение точки входа
+
+if __name__ == "__main__":  # определение точки входа
     main()
