@@ -99,3 +99,16 @@ class TrainingRepository:
     def get_export_count(self, file_format):
         with Session() as session:
             return session.query(Export).filter_by(format=file_format).count()
+
+    # удаляет все тренирвоки
+    def delete_all_trainings(self):
+        with Session() as session:
+            session.query(Result).delete()
+            session.query(Training).delete()
+            session.commit()
+
+    # удаляет все эуспорты
+    def delete_all_exports(self):
+        with Session() as session:
+            session.query(Export).delete()
+            session.commit()

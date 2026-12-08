@@ -14,6 +14,7 @@ from database import create_tables
 from repository import TrainingRepository
 from exformatters import SimpleExportFormatter, FullExportFormatter
 from achievements import AchievementManager
+from deletion import Deletion
 
 
 def ask_number(
@@ -190,28 +191,63 @@ def show_history(repository):  # отвечает за просмотр исто
         )
 
 
+def additional_features(
+    repository, achievement_manager, deletion_manager
+):  # отвечает за второй уровень меню
+    while True:
+        print("\nДОПОЛНИТЕЛЬНЫЙ ФУНКЦИОНАЛ")
+        print("1 - История тренировок")
+        print("2 - Достижения")
+        print("3 - Удалить историю тренировок")
+        print("4 - Удалить все файлы из папки exports")
+        print("5 - Назад")
+
+        choice = input("Ваш выбор: ")
+
+        if choice == "1":
+            show_history(repository)
+
+        elif choice == "2":
+            achievement_manager.show_achievements()
+
+        elif choice == "3":
+            deletion_manager.delete_training_history()
+
+        elif choice == "4":
+            deletion_manager.delete_exports()
+
+        elif choice == "5":
+            return
+
+        else:
+            print("Неверный выбор.")
+
+
 def main():  # главная функция программы
     create_tables()  # создает необходимые таблицы БД, если их еще нет
     repository = TrainingRepository()  # сохраняет тренировки + история
     achievement_manager = AchievementManager(repository)
+    deletion_manager = Deletion(repository)
     while (
         True
     ):  # бесконечный цикл главного меню, чтобы после тренировки пользователь не выходил из программы сразу же
         print("\nМАТЕМАТИЧЕСКИЙ ТРЕНАЖЕР")
         print("1 - Начать тренировку")
-        print("2 - История тренировок")
-        print("3 - Достижения")
-        print("4 - Выход из тренажера")
+        print("2 - Дополнительный функционал")
+        print("3 - Выход из тренажера")
+
         choice = input("Ваш выбор: ")
+
         if choice == "1":
             start_training(repository)
+
         elif choice == "2":
-            show_history(repository)
+            additional_features(repository, achievement_manager, deletion_manager)
+
         elif choice == "3":
-            achievement_manager.show_achievements()
-        elif choice == "4":
             print("Пока-пока")
             break
+
         else:
             print("Неверный выбор.")
 
