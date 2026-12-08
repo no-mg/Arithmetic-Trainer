@@ -11,6 +11,7 @@ from adapters import (
     XMLExporter,
     YAMLExporter
 )
+import os
 
 class TestExporters(unittest.TestCase):
     def setUp(self):
@@ -37,6 +38,7 @@ class TestExporters(unittest.TestCase):
             exported = json.load(file)
 
         self.assertEqual(exported, self.data)
+        os.remove(filename)
 
     def test_csv(self):
         #Действие
@@ -47,6 +49,7 @@ class TestExporters(unittest.TestCase):
 
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[0]["question"], "2 + 2")
+        os.remove(filename)
 
     def test_xml(self):
         #Действие
@@ -58,6 +61,7 @@ class TestExporters(unittest.TestCase):
         #првоеряем значение поля
         self.assertEqual(root.find("result/question").text, "2 + 2")
         self.assertEqual(root.find("result/correct").text, "True")
+        os.remove(filename)
 
     def test_yaml(self):
         #Действие
@@ -66,6 +70,7 @@ class TestExporters(unittest.TestCase):
         with open(filename, encoding="utf-8") as file:
             exported = yaml.safe_load(file)
         self.assertEqual(exported, self.data)
+        os.remove(filename)
 
     def test_unique_filenames(self):
         #Подготовка
@@ -75,6 +80,9 @@ class TestExporters(unittest.TestCase):
         second = exporter.publish(self.data)
         #Проверка
         self.assertNotEqual(first, second)
+        
+        os.remove(first)
+        os.remove(second)
 
 
 if __name__ == "__main__":
