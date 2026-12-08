@@ -10,10 +10,18 @@ from builder import TrainingBuilder, TrainingDirector
 from validation import build
 from stats import Statistics, CachedStats
 from output import Report, TextFormatter, SimpleFormatter, ConsoleOutput, FileOutput
-from adapters import ResultsAdapter, JSONExporter, CSVExporter
+from adapters import (
+    ResultsAdapter,
+    JSONExporter,
+    CSVExporter,
+    XMLExporter,
+    YAMLExporter,
+)
 from database import create_tables
 from repository import TrainingRepository
 from exformatters import SimpleExportFormatter, FullExportFormatter
+from achievements import AchievementManager
+from deletion import Deletion
 
 
 def ask_number(
@@ -99,41 +107,62 @@ def show_report(stats):  # отвечает за выбор формата от�
         print("Отчёт сохранен в", filename)
 
 
-def export_results(results):  # экспортирует результаты тренировки в CSV или JSON
+def export_results(
+    results, repository
+):  # экспортирует результаты тренировки в CSV JSON XML YAML
+    exporters = {
+        "1": ("JSON", JSONExporter),
+        "2": ("CSV", CSVExporter),
+        "3": ("XML", XMLExporter),
+        "4": ("YAML", YAMLExporter),
+    }
+
     print("\nСохранить результаты?")
     print("1 - JSON")
     print("2 - CSV")
-    print("3 - Не сохранять")
+    print("3 - XML")
+    print("4 - YAML")
+    print("5 - Не сохранять")
+
     choice = input("Ваш выбор: ")
-    if choice == "3":
+
+    if choice == "5":
         print("Сохранение пропущено")
         return
-    elif choice == "1" or choice == "2":  # выбор подробности отчета снизу
-        while True:
-            print("\nВыберите формат:")
-            print("1 - Краткий")
-            print("2 - Полный")
-            format_choice = input("Ваш выбор: ")
-            if format_choice == "1":
-                formatter = SimpleExportFormatter()
-                break
-            elif format_choice == "2":
-                formatter = FullExportFormatter()
-                break
-            else:
-                print("Неверный выбор")
-        data = formatter.format(
-            results
-        )  # вызывает метод выбранного форматировщика, преобразует в список словарей
-        if choice == "1":
-            adapter = ResultsAdapter(JSONExporter())
-        else:
-            adapter = ResultsAdapter(CSVExporter())
-        filename = adapter.save(data)
-        print("Результаты сохранены в", filename)
-    else:
+
+    if choice not in exporters:
         print("Неверный выбор. Попробуйте еще раз.")
-        return export_results(results)
+        return export_results(results, repository)
+
+    while True:  # выбор подробности отчета снизу
+        print("\nВыберите формат данных:")
+        print("1 - Краткий")
+        print("2 - Полный")
+
+        format_choice = input("Ваш выбор: ")
+
+        if format_choice == "1":
+            formatter = SimpleExportFormatter()
+            break
+
+        elif format_choice == "2":
+            formatter = FullExportFormatter()
+            break
+
+        else:
+            print("Неверный выбор")
+
+    data = formatter.format(
+        results
+    )  # вызывает метод выбранного форматировщика, преобразует в список словарей
+
+    exporter_name, exporter_class = exporters[choice]
+
+    adapter = ResultsAdapter(exporter_class())
+    filename = adapter.save(data)
+    repository.save_export(exporter_name, filename)
+
+    print(f"Результаты в формате {exporter_name} сохранены в", filename)
 
 
 def start_training(
@@ -165,7 +194,7 @@ def start_training(
     training_id = repository.save_training(name, results)
     print("\nТренировка сохранена!")
     print("Номер тренировки: ", training_id)
-    export_results(results)
+    export_results(results, repository)
 
 
 def show_history(repository):  # отвечает за просмотр истории тренировок
@@ -192,24 +221,63 @@ def show_history(repository):  # отвечает за просмотр исто
         )
 
 
+def additional_features(
+    repository, achievement_manager, deletion_manager
+):  # отвечает за второй уровень меню
+    while True:
+        print("\nДОПОЛНИТЕЛЬНЫЙ ФУНКЦИОНАЛ")
+        print("1 - История тренировок")
+        print("2 - Достижения")
+        print("3 - Удалить историю тренировок")
+        print("4 - Удалить все файлы из папки exports")
+        print("5 - Назад")
+
+        choice = input("Ваш выбор: ")
+
+        if choice == "1":
+            show_history(repository)
+
+        elif choice == "2":
+            achievement_manager.show_achievements()
+
+        elif choice == "3":
+            deletion_manager.delete_training_history()
+
+        elif choice == "4":
+            deletion_manager.delete_exports()
+
+        elif choice == "5":
+            return
+
+        else:
+            print("Неверный выбор.")
+
+
 def main():  # главная функция программы
     create_tables()  # создает необходимые таблицы БД, если их еще нет
     repository = TrainingRepository()  # сохраняет тренировки + история
+    achievement_manager = AchievementManager(repository)
+    deletion_manager = Deletion(repository)
     while (
         True
     ):  # бесконечный цикл главного меню, чтобы после тренировки пользователь не выходил из программы сразу же
         print("\nМАТЕМАТИЧЕСКИЙ ТРЕНАЖЕР")
         print("1 - Начать тренировку")
-        print("2 - История тренировок")
+        print("2 - Дополнительный функционал")
         print("3 - Выход из тренажера")
+
         choice = input("Ваш выбор: ")
+
         if choice == "1":
             start_training(repository)
+
         elif choice == "2":
-            show_history(repository)
+            additional_features(repository, achievement_manager, deletion_manager)
+
         elif choice == "3":
             print("Пока-пока")
             break
+
         else:
             print("Неверный выбор.")
 
