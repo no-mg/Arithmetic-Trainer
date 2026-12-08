@@ -1,4 +1,11 @@
-from levels import Easy, Medium, Hard
+from levels import (
+    Easy,
+    Medium,
+    Hard,
+    ExperiencedEasy,
+    ExperiencedMedium,
+    ExperiencedHard,
+)
 from builder import TrainingBuilder, TrainingDirector
 from validation import build
 from stats import Statistics, CachedStats
@@ -33,17 +40,40 @@ def ask_number(
 
 
 def choose_level():  # позволяет пользователю выбрать уровень сложности
-    print("\nВыберите свой уровень:")
-    print("1 - Первоклассник")
-    print("2 - Среднячок")
-    print("3 - Уверенный математик")
-    choice = input("Ваш выбор: ")
-    if choice == "1":
-        return Easy(), "Первоклассник"
-    elif choice == "2":
-        return Medium(), "Среднячок"
-    elif choice == "3":
-        return Hard(), "Уверенный математик"
+    print("\nВыберите категорию:")
+    print("1 - Новичок")
+    print("2 - Бывалый")
+    category = input("Ваш выбор: ")
+    if category == "1":
+        print("\nВыберите уровень:")
+        print("1 - Легкий")
+        print("2 - Средний")
+        print("3 - Сложный")
+
+        choice = input("Ваш выбор: ")
+
+        if choice == "1":
+            return Easy(), "Новичок - Легкий"
+        elif choice == "2":
+            return Medium(), "Новичок - Средний"
+        elif choice == "3":
+            return Hard(), "Новичок - Сложный"
+
+    elif category == "2":
+        print("\nВыберите уровень:")
+        print("1 - Легкий")
+        print("2 - Средний")
+        print("3 - Сложный")
+
+        choice = input("Ваш выбор: ")
+
+        if choice == "1":
+            return ExperiencedEasy(), "Бывалый - Легкий"
+        elif choice == "2":
+            return ExperiencedMedium(), "Бывалый - Средний"
+        elif choice == "3":
+            return ExperiencedHard(), "Бывалый - Сложный"
+
     print("Неверный выбор")
     return choose_level()
 

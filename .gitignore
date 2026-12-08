@@ -11,3 +11,4 @@ arithmetic-trainer/exports/
 arithmetic-trainer/results/
 
 *.db
+.vs
