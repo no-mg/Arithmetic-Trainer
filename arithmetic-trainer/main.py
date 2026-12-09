@@ -40,76 +40,84 @@ def ask_number(
 
 
 def choose_level():  # позволяет пользователю выбрать уровень сложности
-    print("\nВыберите категорию:")
-    print("1 - Новичок")
-    print("2 - Бывалый")
-    category = input("Ваш выбор: ")
-    if category == "1":
+    levels = {
+        "1": (
+            ("1", Easy, "Новичок - Легкий"),
+            ("2", Medium, "Новичок - Средний"),
+            ("3", Hard, "Новичок - Сложный"),
+        ),
+        "2": (
+            ("1", ExperiencedEasy, "Бывалый - Легкий"),
+            ("2", ExperiencedMedium, "Бывалый - Средний"),
+            ("3", ExperiencedHard, "Бывалый - Сложный"),
+        ),
+    }
+
+    while True:
+        print("\nВыберите категорию:")
+        print("1 - Новичок")
+        print("2 - Бывалый")
+        category = input("Ваш выбор: ")
+
+        if category not in levels:
+            print("Неверный выбор. Выберите 1 или 2")
+            continue
+
         print("\nВыберите уровень:")
         print("1 - Легкий")
         print("2 - Средний")
         print("3 - Сложный")
-
         choice = input("Ваш выбор: ")
 
-        if choice == "1":
-            return Easy(), "Новичок - Легкий"
-        elif choice == "2":
-            return Medium(), "Новичок - Средний"
-        elif choice == "3":
-            return Hard(), "Новичок - Сложный"
+        for option, level_class, name in levels[category]:
+            if choice == option:
+                return level_class(), name
 
-    elif category == "2":
-        print("\nВыберите уровень:")
-        print("1 - Легкий")
-        print("2 - Средний")
-        print("3 - Сложный")
-
-        choice = input("Ваш выбор: ")
-
-        if choice == "1":
-            return ExperiencedEasy(), "Бывалый - Легкий"
-        elif choice == "2":
-            return ExperiencedMedium(), "Бывалый - Средний"
-        elif choice == "3":
-            return ExperiencedHard(), "Бывалый - Сложный"
-
-    print("Неверный выбор")
-    return choose_level()
+        print("Неверный выбор. Выберите уровень от 1 до 3")
 
 
 def show_report(stats):  # отвечает за выбор формата отчета и способ его вывода
-    print("\nВыберите формат отчета:")
-    print("1 - Полный отчет")
-    print("2 - Краткий отчет")
-    choice = input("Ваш выбор: ")
-    if choice == "1":
-        formatter = TextFormatter()
-    elif choice == "2":
-        formatter = SimpleFormatter()
-    else:
-        print("Неверный выбор")
-        return show_report(stats)
-    print("\nКуда вывести отчет?")
-    print("1 - В консоль")
-    print("2 - В текстовый файл")
-    output_choice = input("Ваш выбор: ")
-    if output_choice == "1":
-        output = ConsoleOutput()
-    elif output_choice == "2":
-        output = FileOutput()
-    else:
-        print("Неверный выбор")
-        return show_report(stats)
+    while True:
+        print("\nВыберите формат отчета:")
+        print("1 - Полный отчет")
+        print("2 - Краткий отчет")
+        choice = input("Ваш выбор: ")
+
+        if choice == "1":
+            formatter = TextFormatter()
+            break
+
+        if choice == "2":
+            formatter = SimpleFormatter()
+            break
+
+        print("Неверный выбор. Выберите 1 или 2")
+
+    while True:
+        print("\nКуда вывести отчет?")
+        print("1 - В консоль")
+        print("2 - В текстовый файл")
+        output_choice = input("Ваш выбор: ")
+
+        if output_choice == "1":
+            output = ConsoleOutput()
+            break
+
+        if output_choice == "2":
+            output = FileOutput()
+            break
+
+        print("Неверный выбор. Выберите 1 или 2")
+
     report = Report(formatter, output)
     filename = report.display(stats)
+
     if output_choice == "2":
         print("Отчёт сохранен в", filename)
 
 
-def export_results(
-    results, repository
-):  # экспортирует результаты тренировки в CSV JSON XML YAML
+def export_results(results, repository):
+    # Экспортирует результаты тренировки в CSV, JSON, XML или YAML
     exporters = {
         "1": ("JSON", JSONExporter),
         "2": ("CSV", CSVExporter),
@@ -117,49 +125,46 @@ def export_results(
         "4": ("YAML", YAMLExporter),
     }
 
-    print("\nСохранить результаты?")
-    print("1 - JSON")
-    print("2 - CSV")
-    print("3 - XML")
-    print("4 - YAML")
-    print("5 - Не сохранять")
+    while True:
+        print("\nСохранить результаты?")
+        print("1 - JSON")
+        print("2 - CSV")
+        print("3 - XML")
+        print("4 - YAML")
+        print("5 - Не сохранять")
+        choice = input("Ваш выбор: ")
 
-    choice = input("Ваш выбор: ")
+        if choice == "5":
+            print("Сохранение пропущено")
+            return
 
-    if choice == "5":
-        print("Сохранение пропущено")
-        return
+        if choice in exporters:
+            break
 
-    if choice not in exporters:
-        print("Неверный выбор. Попробуйте еще раз.")
-        return export_results(results, repository)
+        print("Неверный выбор. Попробуйте еще раз")
 
-    while True:  # выбор подробности отчета снизу
+    while True:
         print("\nВыберите формат данных:")
         print("1 - Краткий")
         print("2 - Полный")
-
         format_choice = input("Ваш выбор: ")
 
         if format_choice == "1":
             formatter = SimpleExportFormatter()
             break
 
-        elif format_choice == "2":
+        if format_choice == "2":
             formatter = FullExportFormatter()
             break
 
-        else:
-            print("Неверный выбор")
+        print("Неверный выбор. Выберите 1 или 2")
 
-    data = formatter.format(
-        results
-    )  # вызывает метод выбранного форматировщика, преобразует в список словарей
+    data = formatter.format(results)
 
     exporter_name, exporter_class = exporters[choice]
-
     adapter = ResultsAdapter(exporter_class())
     filename = adapter.save(data)
+
     repository.save_export(exporter_name, filename)
 
     print(f"Результаты в формате {exporter_name} сохранены в", filename)
@@ -250,7 +255,7 @@ def additional_features(
             return
 
         else:
-            print("Неверный выбор.")
+            print("Неверный выбор")
 
 
 def main():  # главная функция программы
