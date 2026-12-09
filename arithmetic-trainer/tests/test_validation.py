@@ -2,6 +2,7 @@ import unittest
 from models import Task
 from validation import build
 
+
 class TestValidation(unittest.TestCase):
     def setUp(self):
         self.validator = build()
@@ -9,7 +10,9 @@ class TestValidation(unittest.TestCase):
 
     def test_correct_answer(self):
         # Действие
-        message, result = self.validator.check(self.task, "5") #передаем задание и ответ пользователя (5)
+        message, result = self.validator.check(
+            self.task, "5"
+        )  # передаем задание и ответ пользователя (5)
         # Проверка
         self.assertEqual(message, "Правильно!")
         self.assertTrue(result.correct)
@@ -34,6 +37,7 @@ class TestValidation(unittest.TestCase):
         # Проверка
         self.assertEqual(message, "Нужно ввести целое число")
         self.assertIsNone(result)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,7 +7,7 @@ from abc import ABC, abstractmethod
 class Confirmation:
 
     def ask(self, message):
-        #пока пользователь не даст норм ответ
+        # пока пользователь не даст норм ответ
         while True:
             answer = input(f"{message} (да/нет): ").strip().lower()
 
@@ -61,12 +61,12 @@ class DeleteExports(DeletionCommand):
         self.confirmation = confirmation
 
     def execute(self):
-        export_dir = os.path.abspath("exports") #абсолютный путь к папке экспортов
-        #папки нет физически
+        export_dir = os.path.abspath("exports")  # абсолютный путь к папке экспортов
+        # папки нет физически
         if os.path.islink(export_dir):
             print("Удаление отменено.")
             return
-        #папка пустая
+        # папка пустая
         if not os.path.isdir(export_dir):
             self.repository.delete_all_exports()
             print("Папка exports не найдена.")
