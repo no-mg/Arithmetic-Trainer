@@ -1,142 +1,203 @@
-import unittest
-from unittest.mock import Mock
-
-from achievements import (
-    AchievementManager,
-    FirstTraining,
-    FiveTrainings,
-    Marathoner,
-    PerfectTraining,
-    ThreePerfects,
-    ExperiencedMath,
-    FirstExport,
-    FiveExports,
-    FirstJSONExport,
-    FirstXMLExport,
-    FirstYAMLExport,
-    FirstCSVExport,
-)
+from abc import ABC, abstractmethod
 
 
-class TestAchievements(unittest.TestCase):
+# базовый класс достижения
+class Achievement(ABC):
+    def __init__(self, name, description):
+        self.name = name
+        self.description = description
 
-    def setUp(self):
-        # Подготовка
-        self.repository = Mock()
+    @abstractmethod
+    def check(self, stats):
+        pass
 
-        self.trainings = [
-            Mock(total=10, percent=100),
-            Mock(total=10, percent=100),
-            Mock(total=10, percent=80),
-            Mock(total=10, percent=90),
-            Mock(total=10, percent=100),
+
+# первая тренировка
+class FirstTraining(Achievement):
+    def __init__(self):
+        super().__init__("Первый шаг", "Завершить первую тренировку")
+
+    def check(self, stats):
+        return stats["trainings"] >= 1
+
+
+# пять тренировок
+class FiveTrainings(Achievement):
+    def __init__(self):
+        super().__init__("Пять тренировок", "Завершить 5 тренировок")
+
+    def check(self, stats):
+        return stats["trainings"] >= 5
+
+
+# 50 решенных
+class Marathoner(Achievement):
+    def __init__(self):
+        super().__init__("Марафонец", "Решить 50 примеров")
+
+    def check(self, stats):
+        return stats["tasks"] >= 50
+
+
+# идеальная тренировка
+class PerfectTraining(Achievement):
+    def __init__(self):
+        super().__init__("Идеально", "Пройти тренировку на 100%")
+
+    def check(self, stats):
+        return stats["perfect"] >= 1
+
+
+# 3 идеальные тренировки
+class ThreePerfects(Achievement):
+    def __init__(self):
+        super().__init__("Точность", "Пройти 3 тренировки на 100%")
+
+    def check(self, stats):
+        return stats["perfect"] >= 3
+
+
+# 10 тренировок
+class ExperiencedMath(Achievement):
+    def __init__(self):
+        super().__init__("Опытный математик", "Завершить 10 тренировок")
+
+    def check(self, stats):
+        return stats["trainings"] >= 10
+
+
+# первый экспорт отчета
+class FirstExport(Achievement):
+    def __init__(self):
+        super().__init__("Первый отчет", "Первый раз сохранить отчет")
+
+    def check(self, stats):
+        return stats["exports"] >= 1
+
+
+# пять экспортов
+class FiveExports(Achievement):
+    def __init__(self):
+        super().__init__("Документалист", "Сохранить 5 отчетов")
+
+    def check(self, stats):
+        return stats["exports"] >= 5
+
+
+# первый экспорт в JSON
+class FirstJSONExport(Achievement):
+    def __init__(self):
+        super().__init__("Любитель JSON", "Первый раз сохранить файл JSON")
+
+    def check(self, stats):
+        return stats["json"] >= 1
+
+
+# первый экспорт в XML
+class FirstXMLExport(Achievement):
+    def __init__(self):
+        super().__init__("XML-мастер", "Первый раз сохранить файл XML")
+
+    def check(self, stats):
+        return stats["xml"] >= 1
+
+
+# первый экспорт в YAML
+class FirstYAMLExport(Achievement):
+    def __init__(self):
+        super().__init__("YAML-мастер", "Первый раз сохранить файл YAML")
+
+    def check(self, stats):
+        return stats["yaml"] >= 1
+
+
+# первый экспорт в CSV
+class FirstCSVExport(Achievement):
+    def __init__(self):
+        super().__init__("Табличный гений", "Первый раз сохранить файл CSV")
+
+    def check(self, stats):
+        return stats["csv"] >= 1
+
+
+# менеджер достижений
+class AchievementManager:
+
+    def __init__(self, repository):
+        self.repository = repository
+
+        self.achievements = [
+            FirstTraining(),
+            FiveTrainings(),
+            Marathoner(),
+            PerfectTraining(),
+            ThreePerfects(),
+            ExperiencedMath(),
+            FirstExport(),
+            FiveExports(),
+            FirstJSONExport(),
+            FirstXMLExport(),
+            FirstYAMLExport(),
+            FirstCSVExport(),
         ]
 
-        self.exports = [
-            Mock(format="JSON"),
-            Mock(format="JSON"),
-            Mock(format="CSV"),
-            Mock(format="XML"),
-            Mock(format="YAML"),
-        ]
+    def get_statistics(self):
+        # получаем все тренировки
+        trainings = self.repository.get_all_trainings()
+        exports = self.repository.get_all_exports()
+        # считаем общее количество тренировок
+        total_trainings = len(trainings)
+        total_exports = len(exports)
 
-        self.repository.get_all_trainings.return_value = self.trainings
-        self.repository.get_all_exports.return_value = self.exports
+        total_tasks = 0
+        for t in trainings:
+            total_tasks += t.total
 
-        self.manager = AchievementManager(self.repository)
+        # считаемколичество задач
+        total_tasks = 0
+        for t in trainings:
+            total_tasks += t.total
 
-    def test_get_statistics(self):
-        # Действие
-        stats = self.manager.get_statistics()
+        # считаем количество тренировок выполненных на 100 проц
+        perfect = 0
+        for t in trainings:
+            if t.percent == 100:
+                perfect += 1
 
-        # Проверка
-        self.assertEqual(stats["trainings"], 5)
-        self.assertEqual(stats["tasks"], 50)
-        self.assertEqual(stats["perfect"], 3)
-        self.assertEqual(stats["exports"], 5)
-        self.assertEqual(stats["json"], 2)
-        self.assertEqual(stats["csv"], 1)
-        self.assertEqual(stats["xml"], 1)
-        self.assertEqual(stats["yaml"], 1)
+        json_count = 0
+        csv_count = 0
+        xml_count = 0
+        yaml_count = 0
 
-    def test_first_training(self):
-        # Подготовка
-        achievement = FirstTraining()
+        for e in exports:
+            if e.format == "JSON":
+                json_count += 1
+            elif e.format == "CSV":
+                csv_count += 1
+            elif e.format == "XML":
+                xml_count += 1
+            elif e.format == "YAML":
+                yaml_count += 1
 
-        # Проверка
-        self.assertTrue(achievement.check({"trainings": 1}))
-        self.assertFalse(achievement.check({"trainings": 0}))
+        # формируем словарь со статой
+        return {
+            "trainings": total_trainings,
+            "tasks": total_tasks,
+            "perfect": perfect,
+            "exports": total_exports,
+            "json": json_count,
+            "csv": csv_count,
+            "xml": xml_count,
+            "yaml": yaml_count,
+        }
 
-    def test_five_trainings(self):
-        achievement = FiveTrainings()
+    def show_achievements(self):
+        stats = self.get_statistics()
 
-        self.assertTrue(achievement.check({"trainings": 5}))
-        self.assertFalse(achievement.check({"trainings": 4}))
+        print("\nТвои достижения, котик = ^ з ^ =\n")
 
-    def test_marathoner(self):
-        achievement = Marathoner()
-
-        self.assertTrue(achievement.check({"tasks": 50}))
-        self.assertFalse(achievement.check({"tasks": 49}))
-
-    def test_perfect_training(self):
-        achievement = PerfectTraining()
-
-        self.assertTrue(achievement.check({"perfect": 1}))
-        self.assertFalse(achievement.check({"perfect": 0}))
-
-    def test_three_perfects(self):
-        achievement = ThreePerfects()
-
-        self.assertTrue(achievement.check({"perfect": 3}))
-        self.assertFalse(achievement.check({"perfect": 2}))
-
-    def test_experienced_math(self):
-        achievement = ExperiencedMath()
-
-        self.assertTrue(achievement.check({"trainings": 10}))
-        self.assertFalse(achievement.check({"trainings": 9}))
-
-    def test_first_export(self):
-        achievement = FirstExport()
-
-        self.assertTrue(achievement.check({"exports": 1}))
-        self.assertFalse(achievement.check({"exports": 0}))
-
-    def test_five_exports(self):
-        achievement = FiveExports()
-
-        self.assertTrue(achievement.check({"exports": 5}))
-        self.assertFalse(achievement.check({"exports": 4}))
-
-    def test_first_json_export(self):
-        achievement = FirstJSONExport()
-
-        self.assertTrue(achievement.check({"json": 1}))
-        self.assertFalse(achievement.check({"json": 0}))
-
-    def test_first_xml_export(self):
-        achievement = FirstXMLExport()
-
-        self.assertTrue(achievement.check({"xml": 1}))
-        self.assertFalse(achievement.check({"xml": 0}))
-
-    def test_first_yaml_export(self):
-        achievement = FirstYAMLExport()
-
-        self.assertTrue(achievement.check({"yaml": 1}))
-        self.assertFalse(achievement.check({"yaml": 0}))
-
-    def test_first_csv_export(self):
-        achievement = FirstCSVExport()
-
-        self.assertTrue(achievement.check({"csv": 1}))
-        self.assertFalse(achievement.check({"csv": 0}))
-
-    def test_show_achievements(self):
-        # проверяем что достижения выводятся без ошибок
-        self.manager.show_achievements()
-
-
-if __name__ == "__main__":
-    unittest.main()
+        for achievement in self.achievements:
+            if achievement.check(stats):
+                print("[Получено]", achievement.name, "-", achievement.description)
+            else:
+                print("[Закрыто]", achievement.name, "-", achievement.description)
