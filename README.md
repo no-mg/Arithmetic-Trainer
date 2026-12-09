@@ -47,6 +47,9 @@ cd arithmetic-trainer
 ```bash
 pip install SQLAlchemy
 ```
+```bash
+pip install pyyaml
+```
 
 ### 5. Запуск приложения
 
